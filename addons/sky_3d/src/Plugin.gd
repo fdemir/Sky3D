@@ -4,21 +4,25 @@
 @tool
 extends EditorPlugin
 
-const __sky3d_script: String = "res://addons/sky_3d/src/Sky3D.gd"
-const __sky3d_icon: String = "res://addons/sky_3d/assets/textures/SkyIcon.png"
-const __skydome_script: String = "res://addons/sky_3d/src/SkyDome.gd"
-const __skydome_icon: String = "res://addons/sky_3d/assets/textures/SkyIcon.png"
-const __time_of_day_script: String = "res://addons/sky_3d/src/TimeOfDay.gd"
-const __time_of_day_icon: String = "res://addons/sky_3d/assets/textures/SkyIcon.png"
+# The Sky3D, SkyDome and TimeOfDay nodes are registered by sky_3d.gdextension.
+# This plugin only adds the editor tools.
+
+const MIGRATE_SCRIPT: String = "res://addons/sky_3d/tools/migrate_scenes.gd"
+const MIGRATE_MENU: String = "Sky3D: Migrate Scenes"
 
 
 func _enter_tree() -> void:
-	add_custom_type("Sky3D", "Node", load(__sky3d_script), load(__sky3d_icon))
-	add_custom_type("SkyDome", "Node", load(__skydome_script), load(__skydome_icon))
-	add_custom_type("TimeOfDay", "Node", load(__time_of_day_script), load(__time_of_day_icon))
+	if not ClassDB.class_exists(&"Sky3D"):
+		push_error("Sky3D: the native library is not loaded. Check that addons/sky_3d/bin has a build for this platform, then restart the editor.")
+	add_tool_menu_item(MIGRATE_MENU, _migrate_scenes)
 
 
 func _exit_tree() -> void:
-	remove_custom_type("Sky3D")
-	remove_custom_type("SkyDome")
-	remove_custom_type("TimeOfDay")
+	remove_tool_menu_item(MIGRATE_MENU)
+
+
+func _migrate_scenes() -> void:
+	var migrator: GDScript = load(MIGRATE_SCRIPT)
+	var changed: PackedStringArray = migrator.call("migrate_project")
+	if not changed.is_empty():
+		EditorInterface.get_resource_filesystem().scan()

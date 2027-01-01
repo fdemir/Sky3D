@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="SkyDome" inherits="Node" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		SkyDome is a component of [Sky3D].
+	</brief_description>
+	<description>
+		This class renders the sky shader, including the stars, clouds, sun and moon. See [Sky3D].
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="is_day" qualifiers="const">
+			<return type="bool" />
+			<description>
+				The day-night state
+			</description>
+		</method>
+		<method name="process_tick">
+			<return type="void" />
+			<param index="0" name="delta" type="float" />
+			<description>
+				If [member process_method] is set to manual, this function can be called with the number of seconds passed to update the position of the clouds. This is allows removing TIME from the sky shader, which forced Godot to use Sky.PROCESS_MODE_REALTIME, which also requires a 256 sized radiance map. Now smaller radiance maps can be used.
+			</description>
+		</method>
+		<method name="update_moon_coords">
+			<return type="void" />
+			<description>
+				Updates moon position and lighting calculations
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="atm_darkness" type="float" setter="set_atm_darkness" getter="get_atm_darkness">
+			Higher values darken the atmosphere.
+		</member>
+		<member name="atm_day_tint" type="Color" setter="set_atm_day_tint" getter="get_atm_day_tint">
+			Color tint applied to the daytime sky atmosphere.
+		</member>
+		<member name="atm_enable_moon_scatter_mode" type="bool" setter="set_atm_enable_moon_scatter_mode" getter="get_atm_enable_moon_scatter_mode">
+			Use moon phase angle for night-time Mie scattering intensity instead of the sun position. Enabling this will prevent the moon from scattering light into the fog and sky atmosphere.
+		</member>
+		<member name="atm_horizon_light_tint" type="Color" setter="set_atm_horizon_light_tint" getter="get_atm_horizon_light_tint">
+			Color tint applied to atmosphere during sunrise and sunset.
+		</member>
+		<member name="atm_level_params" type="Vector3" setter="set_atm_level_params" getter="get_atm_level_params">
+			These parameters fine-tune the vertical distribution of atmospheric scattering in the shader. X scales the height of Mie scattering layers (haze closer to the ground) Y scales Rayleigh scattering layers (bluer sky higher up) Z acts as a ground-level offset to adjust where the atmosphere "starts" relative to the horizon.
+		</member>
+		<member name="atm_mie" type="float" setter="set_atm_mie" getter="get_atm_mie">
+			Sets the Mie scattering: the haze and white light diffusion around the sun.
+		</member>
+		<member name="atm_moon_mie_anisotropy" type="float" setter="set_atm_moon_mie_anisotropy" getter="get_atm_moon_mie_anisotropy">
+			Controls the directional bias (shape) of the Mie scattering around the moon.
+		</member>
+		<member name="atm_moon_mie_intensity" type="float" setter="set_atm_moon_mie_intensity" getter="get_atm_moon_mie_intensity">
+			Sets the intensity of the Mie scattering around the moon.
+		</member>
+		<member name="atm_moon_mie_tint" type="Color" setter="set_atm_moon_mie_tint" getter="get_atm_moon_mie_tint">
+			Color tint for Mie scattering around the moon.
+		</member>
+		<member name="atm_night_tint" type="Color" setter="set_atm_night_tint" getter="get_atm_night_tint">
+			Color tint applied to the nighttime atmosphere
+		</member>
+		<member name="atm_sun_intensity" type="float" setter="set_atm_sun_intensity" getter="get_atm_sun_intensity">
+			Higher values increase the sun's contribution to the atmosphere.
+		</member>
+		<member name="atm_sun_mie_anisotropy" type="float" setter="set_atm_sun_mie_anisotropy" getter="get_atm_sun_mie_anisotropy">
+			Controls the directional bias (shape) of the Mie scattering around the sun.
+		</member>
+		<member name="atm_sun_mie_intensity" type="float" setter="set_atm_sun_mie_intensity" getter="get_atm_sun_mie_intensity">
+			Sets the intensity of the Mie scattering around the sun.
+		</member>
+		<member name="atm_sun_mie_tint" type="Color" setter="set_atm_sun_mie_tint" getter="get_atm_sun_mie_tint">
+			Color tint of the Mie scattering around the sun.
+		</member>
+		<member name="atm_thickness" type="float" setter="set_atm_thickness" getter="get_atm_thickness">
+			Higher values create stronger atmospheric effects.
+		</member>
+		<member name="atm_turbidity" type="float" setter="set_atm_turbidity" getter="get_atm_turbidity">
+			Sets the multiplier for [member atm_mie].
+		</member>
+		<member name="atm_wavelengths" type="Vector3" setter="set_atm_wavelengths" getter="get_atm_wavelengths">
+			Affects the overall color of the sky and fog.
+		</member>
+		<member name="azimuthal_grid_color" type="Color" setter="set_azimuthal_grid_color" getter="get_azimuthal_grid_color">
+			Color for azimuthal coordinate grid lines.
+		</member>
+		<member name="azimuthal_grid_rotation_offset" type="float" setter="set_azimuthal_grid_rotation_offset" getter="get_azimuthal_grid_rotation_offset">
+			Rotation offset for azimuthal grid.
+		</member>
+		<member name="celestial_north_pole" type="Vector3" setter="set_celestial_north_pole" getter="get_celestial_north_pole">
+			Celestial North Pole direction, set by [TimeOfDay] based on observer latitude. Used to derive the parallactic angle rotation for the moon texture.
+		</member>
+		<member name="cirrus_absorption" type="float" setter="set_cirrus_absorption" getter="get_cirrus_absorption">
+			Higher values create more opaque clouds.
+		</member>
+		<member name="cirrus_coverage" type="float" setter="set_cirrus_coverage" getter="get_cirrus_coverage">
+			How much of the sky is covered by cirrus clouds.
+		</member>
+		<member name="cirrus_enabled" type="bool" setter="set_cirrus_enabled" getter="get_cirrus_enabled">
+			Toggles visibility of high-altitude cirrus clouds.
+		</member>
+		<member name="cirrus_intensity" type="float" setter="set_cirrus_intensity" getter="get_cirrus_intensity">
+			Adjusts the brightness of cirrus clouds. If covering the sky, this has a dramatic effect on lighting.
+		</member>
+		<member name="cirrus_size" type="float" setter="set_cirrus_size" getter="get_cirrus_size">
+			Adjusts the scale of the noise texture, which indirectly affects the apparent height and speed of the clouds. Use it with [member cirrus_speed_reduction] to refine cirrus speed and height.
+		</member>
+		<member name="cirrus_sky_tint_fade" type="float" setter="set_cirrus_sky_tint_fade" getter="get_cirrus_sky_tint_fade">
+			Blends the sky's atmospheric color into cirrus clouds.
+		</member>
+		<member name="cirrus_speed_reduction" type="float" setter="set_cirrus_speed_reduction" getter="get_cirrus_speed_reduction">
+			* Set [0, &lt;1] to make the cirrus clouds appear higher than the cummulus clouds via a parallax effect.[br] * Set &gt;= 1 to make them appear at the same level or lower.[br] * Set negative to make the cirrus clouds move backwards, which is a real phenomenon called wind shear.[br] Finally, you can adjust [member cirrus_size] and [member cumulus_size] to adjust the scale of the cloud noise map UVs, which has the effect of changing apparent height and speed.
+		</member>
+		<member name="cirrus_texture" type="Texture2D" setter="set_cirrus_texture" getter="get_cirrus_texture">
+			The noise texture used for generating cirrus cloud patterns.
+		</member>
+		<member name="cirrus_thickness" type="float" setter="set_cirrus_thickness" getter="get_cirrus_thickness">
+			Set density for cirrus clouds.
+		</member>
+		<member name="cirrus_uv" type="Vector2" setter="set_cirrus_uv" getter="get_cirrus_uv">
+			Sets the aspect ratio of the cirrus texture used for the clouds.
+		</member>
+		<member name="clouds_night_color" type="Color" setter="set_clouds_night_color" getter="get_clouds_night_color">
+			The night time color tint for the clouds.
+		</member>
+		<member name="cumulus_absorption" type="float" setter="set_cumulus_absorption" getter="get_cumulus_absorption">
+			Adjusts light absorption inside the cumulus clouds, increasing opacity and internal shadows for denser, more realistic volumes.
+		</member>
+		<member name="cumulus_coverage" type="float" setter="set_cumulus_coverage" getter="get_cumulus_coverage">
+			Sets how much of the sky is covered by the cumulus clouds.
+		</member>
+		<member name="cumulus_enabled" type="bool" setter="set_cumulus_enabled" getter="get_cumulus_enabled">
+			Toggles visibility of the low-altitude cumulus clouds.
+		</member>
+		<member name="cumulus_hq_noise" type="bool" setter="set_cumulus_hq_noise" getter="get_cumulus_hq_noise">
+			Generates cumulus cloud patterns using the 3D noise texture if enabled, otherwise the 2D textures. 3D noise fixes directional streaking artifacts near the zenith and horizon, but at a higher performance cost. Also increases [member cumulus_steps_zenith] and [member cumulus_steps_horizon].
+		</member>
+		<member name="cumulus_intensity" type="float" setter="set_cumulus_intensity" getter="get_cumulus_intensity">
+			Adjusts the brightness of cumulus clouds. If covering the sky, this has a dramatic effect on lighting.
+		</member>
+		<member name="cumulus_material" type="ShaderMaterial" setter="" getter="get_sky_material">
+			Alias for [member sky_material].
+		</member>
+		<member name="cumulus_mie_anisotropy" type="float" setter="set_cumulus_mie_anisotropy" getter="get_cumulus_mie_anisotropy">
+			Sets the directionality of Mie scattering in cumulus clouds; low values spread light evenly (like fog), while high values focus it forward (like sharp haze beams through gaps).
+		</member>
+		<member name="cumulus_mie_intensity" type="float" setter="set_cumulus_mie_intensity" getter="get_cumulus_mie_intensity">
+			Controls the strength of hazy light scattering around the cumulus clouds from the sun and moon, enhancing glow and diffusion near edges.
+		</member>
+		<member name="cumulus_noise_freq" type="float" setter="set_cumulus_noise_freq" getter="get_cumulus_noise_freq">
+			Changes the frequency of noise in the cumulus cloud generation; higher values create clouds with more detail.
+		</member>
+		<member name="cumulus_noise_scale" type="float" setter="set_cumulus_noise_scale" getter="get_cumulus_noise_scale">
+			Scale factor for sampling the 3D noise texture. Higher values produce smaller, more numerous clouds. Lower values produce larger, fewer clouds. Only applies when [member cumulus_hq_noise] is enabled.
+		</member>
+		<member name="cumulus_quarter_res" type="bool" setter="set_cumulus_quarter_res" getter="get_cumulus_quarter_res">
+			Moves the cumulus raymarch into Godot's quarter-resolution sky subpass at 1/16th the pixels for the same march. Forward+ and Mobile only; Compatibility marches at full resolution in the main pass.
+		</member>
+		<member name="cumulus_size" type="float" setter="set_cumulus_size" getter="get_cumulus_size">
+			This parameter adjusts the scale of the noise texture, which indirectly affects the apparent height and speed of the clouds.
+		</member>
+		<member name="cumulus_sky_tint_fade" type="float" setter="set_cumulus_sky_tint_fade" getter="get_cumulus_sky_tint_fade">
+			Blends the sky's atmospheric color into cumulus clouds.
+		</member>
+		<member name="cumulus_steps_horizon" type="int" setter="set_cumulus_steps_horizon" getter="get_cumulus_steps_horizon">
+			Ray march steps at the horizon. More steps needed to compensate for stretched sampling at low angles.
+		</member>
+		<member name="cumulus_steps_zenith" type="int" setter="set_cumulus_steps_zenith" getter="get_cumulus_steps_zenith">
+			Ray march steps at zenith (looking up). Fewer steps needed because sampling density is high.
+		</member>
+		<member name="cumulus_texture_2d" type="Texture2D" setter="set_cumulus_texture_2d" getter="get_cumulus_texture_2d">
+			The 2D noise texture used for generating cumulus cloud patterns when [member cumulus_hq_noise] is disabled.
+		</member>
+		<member name="cumulus_texture_3d" type="Texture3D" setter="set_cumulus_texture_3d" getter="get_cumulus_texture_3d">
+			The 3D noise texture used for generating cumulus cloud patterns when [member cumulus_hq_noise] is enabled.
+		</member>
+		<member name="cumulus_thickness" type="float" setter="set_cumulus_thickness" getter="get_cumulus_thickness">
+			Controls the vertical depth and layering thickness of the cumulus clouds.
+		</member>
+		<member name="detailed_reflections" type="bool" setter="set_detailed_reflections" getter="get_detailed_reflections">
+			Renders clouds, stars, and the moon in reflections. Not needed for reflection probes.
+		</member>
+		<member name="environment" type="Environment" setter="set_environment" getter="get_environment">
+			The environment this dome renders to. Set by [Sky3D].
+		</member>
+		<member name="equatorial_grid_color" type="Color" setter="set_equatorial_grid_color" getter="get_equatorial_grid_color">
+			Color for equatorial coordinate grid lines.
+		</member>
+		<member name="equatorial_grid_rotation_offset" type="float" setter="set_equatorial_grid_rotation_offset" getter="get_equatorial_grid_rotation_offset">
+			Rotation offset for equatorial grid.
+		</member>
+		<member name="exposure" type="float" setter="set_exposure" getter="get_exposure">
+			Higher values make the sky brighter.
+		</member>
+		<member name="flip_moon_texture_u" type="bool" setter="set_flip_moon_texture_u" getter="get_flip_moon_texture_u">
+			Horizontally flips the moon texture
+		</member>
+		<member name="flip_moon_texture_v" type="bool" setter="set_flip_moon_texture_v" getter="get_flip_moon_texture_v">
+			Vertically flips the moon texture
+		</member>
+		<member name="fog_atm_level_params_offset" type="Vector3" setter="set_fog_atm_level_params_offset" getter="get_fog_atm_level_params_offset">
+			Similar to [member atm_level_params] but for the fog shader.
+		</member>
+		<member name="fog_density" type="float" setter="set_fog_density" getter="get_fog_density">
+			Set the fog's density
+		</member>
+		<member name="fog_enabled" type="bool" setter="set_fog_enabled" getter="get_fog_enabled">
+			Set the fog's visibility
+		</member>
+		<member name="fog_end" type="float" setter="set_fog_end" getter="get_fog_end">
+			Distance from the camera where fog reaches maximum thickness.
+		</member>
+		<member name="fog_falloff" type="float" setter="set_fog_falloff" getter="get_fog_falloff">
+			Adjusts vertical fog coverage up into the sky.
+		</member>
+		<member name="fog_layers" type="int" setter="set_fog_layers" getter="get_fog_layers">
+			Sets the rendering layers the screen space fog mesh renders on. See [VisualInstance3D.layers].
+		</member>
+		<member name="fog_material" type="ShaderMaterial" setter="" getter="get_fog_material">
+			The fog shader material.
+		</member>
+		<member name="fog_mesh" type="MeshInstance3D" setter="" getter="get_fog_mesh">
+			The screen space fog quad.
+		</member>
+		<member name="fog_mie_depth" type="float" setter="set_fog_mie_depth" getter="get_fog_mie_depth">
+			Adjusts the Mie (haze around the sun/moon) depth in the fog.
+		</member>
+		<member name="fog_rayleigh_depth" type="float" setter="set_fog_rayleigh_depth" getter="get_fog_rayleigh_depth">
+			Scales the Rayleigh (blue sky) component in fog's optical depth calculation, controlling how much scattering accumulates in distant fog.
+		</member>
+		<member name="fog_render_priority" type="int" setter="set_fog_render_priority" getter="get_fog_render_priority">
+			Set the fog's render priority
+		</member>
+		<member name="fog_sea_level" type="float" setter="set_fog_sea_level" getter="get_fog_sea_level">
+			Limits the vertical height of the fog's depth texture to avoid conflicting with depth texture reads of your ocean shader. Set to the height level of your ocean.
+		</member>
+		<member name="fog_start" type="float" setter="set_fog_start" getter="get_fog_start">
+			Distance from the camera where fog begins to appear.
+		</member>
+		<member name="ground_color" type="Color" setter="set_ground_color" getter="get_ground_color">
+			The color displayed below the horizon.
+		</member>
+		<member name="horizon_offset" type="float" setter="set_horizon_offset" getter="get_horizon_offset">
+			Vertically shifts the horizon line up or down.
+		</member>
+		<member name="is_scene_built" type="bool" setter="" getter="get_is_scene_built">
+			True once the fog mesh and materials are set up.
+		</member>
+		<member name="moon_altitude" type="float" setter="set_moon_altitude" getter="get_moon_altitude">
+			Vertical angle of the moon
+		</member>
+		<member name="moon_azimuth" type="float" setter="set_moon_azimuth" getter="get_moon_azimuth">
+			Horizontal angle of the moon
+		</member>
+		<member name="moon_color" type="Color" setter="set_moon_color" getter="get_moon_color">
+			Color tint applied to the moon surface texture.
+		</member>
+		<member name="moon_enabled" type="bool" setter="set_moon_enabled" getter="get_moon_enabled">
+			Shows the moon in the sky and fog. Also enables the MoonLight node's directional light.
+		</member>
+		<member name="moon_light_color" type="Color" setter="set_moon_light_color" getter="get_moon_light_color">
+			Color of the moon DirectionalLight3D
+		</member>
+		<member name="moon_light_energy" type="float" setter="set_moon_light_energy" getter="get_moon_light_energy">
+			Maximum light energy of the moon DirectionalLight3D
+		</member>
+		<member name="moon_light_path" type="NodePath" setter="set_moon_light_path" getter="get_moon_light_path">
+			NodePath to the moon DirectionalLight3D node
+		</member>
+		<member name="moon_shadows_enabled" type="bool" setter="set_moon_shadows_enabled" getter="get_moon_shadows_enabled">
+			Enables MoonLight DirectionalLight3D shadow casting
+		</member>
+		<member name="moon_size" type="float" setter="set_moon_size" getter="get_moon_size">
+			Larger values create a bigger moon.
+		</member>
+		<member name="moon_texture" type="Texture2D" setter="set_moon_texture" getter="get_moon_texture">
+			The moon's surface texture
+		</member>
+		<member name="moon_texture_alignment" type="Vector3" setter="set_moon_texture_alignment" getter="get_moon_texture_alignment">
+			XYZ rotation angles for orienting the moon surface features
+		</member>
+		<member name="process_method" type="int" setter="set_process_method" getter="get_process_method">
+			Sky3D is updated in two parts. The sky, sun, moon, and stars are updated by the [member TimeOfDay.update_interval] timer. Cloud movement is updated by this method: your choice of _physics_process(), _process(), or by manually calling [method process_tick].
+		</member>
+		<member name="show_alignment_lasers" type="bool" setter="set_show_alignment_lasers" getter="get_show_alignment_lasers">
+			Displays two red lines in 3D space aligned with Polaris and Vega if standing at the North Pole on the Vernal Equinox, 20 March 2025 at midnight.[br][br] [b][u]Usage[/u][/b][br] 1. Set the date and time in [TimeOfDay] to 20 March 2025 at midnight (0 hours), and the UTC to zero (0).[br] 2. Set the location in TimeOfDay to 90° North Latitude and 0° Longitude.[br] 3. In SkyDome, check [member show_alignment_lasers]. Two red lines will appear in 3D space to indicate the location of Polaris (North) and Vega (East).[br] 4. Adjust [member starmap_alignment] to align the correct stars to their respective lasers.[br][br] [b][u]Tips[/u][/b][br] · Use a photo editor to mark known stars on the texture for easy identification in the editor.[br] · On the viewport toolbar, set View / Settings / Perspective VFOV to a low value (5-15) to zoom in on the sky.[br] · Use View / 2 Viewports to see both lasers simultaneously.[br] · Position the editor cameras near the origin point as perspective may throw off adjustments.[br] · Not all texture maps are created equal. Distortions may result in alignments being slightly off no matter what.
+		</member>
+		<member name="show_azimuthal_grid" type="bool" setter="set_show_azimuthal_grid" getter="get_show_azimuthal_grid">
+			Overlays a grid aligned to the horizon and the sky zenith.
+		</member>
+		<member name="show_equatorial_grid" type="bool" setter="set_show_equatorial_grid" getter="get_show_equatorial_grid">
+			Overlays a grid aligned to the celestial equator and the north celestial pole (near Polaris).
+		</member>
+		<member name="sky_enabled" type="bool" setter="set_sky_enabled" getter="get_sky_enabled">
+			Matches [member Sky3D.sky_enabled]. When false the dome stops rendering the sky and hides the sun and moon from the fog shader.
+		</member>
+		<member name="sky_material" type="ShaderMaterial" setter="" getter="get_sky_material">
+			The sky shader material, taken from the [member environment].
+		</member>
+		<member name="star_field_color" type="Color" setter="set_star_field_color" getter="get_star_field_color">
+			The color tint for scattered individual stars.
+		</member>
+		<member name="star_field_texture" type="Texture2D" setter="set_star_field_texture" getter="get_star_field_texture">
+			The texture for rendering stars that will scintillate.
+		</member>
+		<member name="star_rotation" type="float" setter="set_star_rotation" getter="get_star_rotation">
+			Sidereal rotation of the star map, set by [TimeOfDay] in REALISTIC mode.
+		</member>
+		<member name="star_rotation_offset" type="float" setter="set_star_rotation_offset" getter="get_star_rotation_offset">
+			Offset value for realigning the sky's rotation if using a datetime too many years off from the "epoch" of 20 March 2025.[br][br] [b]Temporary; will eventually be removed in a future update.[/b]
+		</member>
+		<member name="star_scintillation" type="float" setter="set_star_scintillation" getter="get_star_scintillation">
+			Controls the intensity of the simulated star "twinkling".
+		</member>
+		<member name="star_scintillation_speed" type="float" setter="set_star_scintillation_speed" getter="get_star_scintillation_speed">
+			Adjusts the speed at which the texture used for star "twinkling" moves across the star map textures.
+		</member>
+		<member name="star_tilt" type="float" setter="set_star_tilt" getter="get_star_tilt">
+			Tilt of the star map around the X-axis, set by [TimeOfDay] from the observer latitude.
+		</member>
+		<member name="starfield_enabled" type="bool" setter="set_starfield_enabled" getter="get_starfield_enabled">
+			Shows the nearby starfield (points of light).
+		</member>
+		<member name="starmap_alignment" type="Vector3" setter="set_starmap_alignment" getter="get_starmap_alignment">
+			For aligning the star map texture map to known reference points. See [member SkyDome.show_alignment_lasers].
+		</member>
+		<member name="starmap_color" type="Color" setter="set_starmap_color" getter="get_starmap_color">
+			Color tint applied to the background starmap
+		</member>
+		<member name="starmap_enabled" type="bool" setter="set_starmap_enabled" getter="get_starmap_enabled">
+			Shows the distant star map (galaxy, nebulas).
+		</member>
+		<member name="starmap_flip_u" type="bool" setter="set_starmap_flip_u" getter="get_starmap_flip_u">
+			Flips the star map texture's U. Useful if the imported texture is backwards or upside down.
+		</member>
+		<member name="starmap_flip_v" type="bool" setter="set_starmap_flip_v" getter="get_starmap_flip_v">
+			Flips the star map texture's V. Useful if the imported texture is backwards or upside down.
+		</member>
+		<member name="starmap_texture" type="Texture2D" setter="set_starmap_texture" getter="get_starmap_texture">
+			The panoramic texture for the stars and constellation background.
+		</member>
+		<member name="sun_altitude" type="float" setter="set_sun_altitude" getter="get_sun_altitude">
+			Controls the vertical angle of the sun in degrees. 0° is zenith (straight up), 90° is horizon, 180° is nadir (straight down).
+		</member>
+		<member name="sun_azimuth" type="float" setter="set_sun_azimuth" getter="get_sun_azimuth">
+			Controls the horizontal direction of the sun in degrees. 0° is north, 90° is east, 180° is south, -90° is west.
+		</member>
+		<member name="sun_disk_color" type="Color" setter="set_sun_disk_color" getter="get_sun_disk_color">
+			The color of the sun disk when visible in the sky.
+		</member>
+		<member name="sun_disk_intensity" type="float" setter="set_sun_disk_intensity" getter="get_sun_disk_intensity">
+			Higher values make the sun brighter.
+		</member>
+		<member name="sun_disk_size" type="float" setter="set_sun_disk_size" getter="get_sun_disk_size">
+			Size of the sun disk.
+		</member>
+		<member name="sun_enabled" type="bool" setter="set_sun_enabled" getter="get_sun_enabled">
+			Shows the sun (disk and glow) in the sky and fog, and enables its DirectionalLight3D energy and shadow casting. Useful for overcast days or overcast nights.
+		</member>
+		<member name="sun_horizon_light_color" type="Color" setter="set_sun_horizon_light_color" getter="get_sun_horizon_light_color">
+			Color of the sun DirectionalLight3D during sunrise and sunset Original sun horizon (1.0, 0.384314, 0.243137, 1.0)
+		</member>
+		<member name="sun_light_color" type="Color" setter="set_sun_light_color" getter="get_sun_light_color">
+			Color of the sun DirectionalLight3D during midday Original sun light (0.984314, 0.843137, 0.788235)
+		</member>
+		<member name="sun_light_energy" type="float" setter="set_sun_light_energy" getter="get_sun_light_energy">
+			Maximum light energy of the sun DirectionalLight3D
+		</member>
+		<member name="sun_light_path" type="NodePath" setter="set_sun_light_path" getter="get_sun_light_path">
+			NodePath to the sun DirectionalLight3D node
+		</member>
+		<member name="sun_shadows_enabled" type="bool" setter="set_sun_shadows_enabled" getter="get_sun_shadows_enabled">
+			Enables MoonLight DirectionalLight3D shadow casting
+		</member>
+		<member name="tonemap_level" type="float" setter="set_tonemap_level" getter="get_tonemap_level">
+			Controls the amount of tone mapping applied to bright areas of the sky. Higher values compress bright regions and increase contrast.
+		</member>
+		<member name="wind_direction" type="float" setter="set_wind_direction" getter="get_wind_direction">
+			Sets the wind direction. Zero means the wind is coming from the north, 90 from the east, 180 from the south and 270 (or -90) from the west.
+		</member>
+		<member name="wind_speed" type="float" setter="set_wind_speed" getter="get_wind_speed">
+			Sets the wind speed.
+		</member>
+	</members>
+	<signals>
+		<signal name="day_night_changed">
+			<param index="0" name="value" type="bool" />
+			<description>
+				Emitted when day changes to night and vice versa. [param value] is true when it becomes day.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="PHYSICS_PROCESS" value="0" enum="ProcessMethod">
+			Move clouds in [code]_physics_process()[/code].
+		</constant>
+		<constant name="PROCESS" value="1" enum="ProcessMethod">
+			Move clouds in [code]_process()[/code].
+		</constant>
+		<constant name="MANUAL" value="2" enum="ProcessMethod">
+			Move clouds only when [method process_tick] is called.
+		</constant>
+	</constants>
+</class>

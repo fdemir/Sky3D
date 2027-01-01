@@ -3,7 +3,7 @@
 
 # Sky3D
 
-A dynamic day/night cycle for Godot Engine 4, written in GDScript.
+A dynamic day/night cycle for Godot Engine 4, written in C++ as a GDExtension.
 
 
 ## Features
@@ -27,6 +27,31 @@ A dynamic day/night cycle for Godot Engine 4, written in GDScript.
 * Open the project in Godot and run `demo/Sky3DDemo.tscn` to test it.
 * Copy `addons/sky_3d` into your project `addons` directory. Create the folder if missing.
 * Open `Project -> Project Settings -> Plugins` and enable the plugin. 
+
+
+Windows and Linux x86_64 libraries are included in `addons/sky_3d/bin`. For other platforms, build from source (see below).
+
+### Upgrading from the GDScript version
+
+`Sky3D`, `SkyDome` and `TimeOfDay` are now native nodes with the same properties, methods and signals. Scenes saved with the GDScript version need to be converted once. Each changed scene is backed up next to the original as `.bak`.
+
+* In the editor: `Project -> Tools -> Sky3D: Migrate Scenes`
+* Or from the command line: `godot --headless --path . -s addons/sky_3d/tools/migrate_scenes.gd`
+
+Binary `.scn` scenes need to be saved as `.tscn` first. The helper classes `TOD_Math`, `ScatterLib` and `OrbitalElements` are no longer available to scripts.
+
+
+## Building
+
+Requires Python, [SCons](https://scons.org) and a C++17 compiler.
+
+```
+git submodule update --init
+scons platform=windows target=template_debug
+scons platform=windows target=template_release
+```
+
+Use `platform=linux` or `platform=macos` for the others. The editor uses the debug library and exported games use the release library.
 
 
 ## Usage

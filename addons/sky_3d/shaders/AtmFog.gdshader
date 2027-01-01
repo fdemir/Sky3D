@@ -142,17 +142,19 @@ void fragment() {
 	fog_factor *= calc_fog_falloff(ray_direction.y, 0.0, fog_falloff);
 	fog_factor *= calc_fog_distance(ray_distance);
 
-	vec2 mu = vec2(
-		sun_enabled ? dot(sun_direction, ray_direction) : 0.0,
-		moon_enabled ? dot(moon_direction, ray_direction) : 0.0
-	);
-	float sr, sm;
-	calc_simple_optical_depth(ray_direction.y + atm_level_params.z, sr, sm, atm_level_params.xy);
-	vec3 scatter = calc_atmospheric_scatter(sr, sm, mu, v_angle_mult.xyz, ray_distance);
+	vec4 fog_color = vec4(0.0, 0.0, 0.0, clamp_to_unit(fog_factor));
+	// Skip the scattering where there is no fog, eg. closer than fog_start
+	if (fog_color.a > 0.0) {
+		vec2 mu = vec2(
+			sun_enabled ? dot(sun_direction, ray_direction) : 0.0,
+			moon_enabled ? dot(moon_direction, ray_direction) : 0.0
+		);
+		float sr, sm;
+		calc_simple_optical_depth(ray_direction.y + atm_level_params.z, sr, sm, atm_level_params.xy);
+		vec3 scatter = calc_atmospheric_scatter(sr, sm, mu, v_angle_mult.xyz, ray_distance);
 
-	vec4 fog_color = vec4(scatter, fog_factor);
-	fog_color.a = clamp(fog_color.a, 0.0, 1.0);
-	fog_color.rgb = apply_photo_tonemap(fog_color.rgb, color_correction.y, color_correction.x);
+		fog_color.rgb = apply_photo_tonemap(scatter, color_correction.y, color_correction.x);
+	}
 
 	ALBEDO = fog_color.rgb;
 	ALPHA = fog_color.a;

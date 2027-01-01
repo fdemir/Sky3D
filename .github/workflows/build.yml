@@ -1,0 +1,68 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.7.2-stable
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Linux is built on the oldest supported Ubuntu, because the library needs the glibc it was built with, or newer.
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux, os: ubuntu-22.04, flags: "" }
+          - { platform: windows, os: windows-latest, flags: "" }
+          - { platform: macos, os: macos-latest, flags: "arch=universal" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: |
+          pip install scons
+          rm -rf addons/sky_3d/bin
+          scons -j4 platform=${{ matrix.platform }} target=template_debug ${{ matrix.flags }}
+          scons -j4 platform=${{ matrix.platform }} target=template_release ${{ matrix.flags }}
+      - name: Smoke test
+        run: bash tests/smoke.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sky3d-${{ matrix.platform }}
+          path: |
+            addons/sky_3d/bin
+            !addons/sky_3d/bin/*.lib
+            !addons/sky_3d/bin/*.exp
+
+  # The libraries in the repository, as users get them
+  committed:
+    name: Committed library on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Smoke test
+        run: bash tests/smoke.sh

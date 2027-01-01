@@ -5,7 +5,7 @@
 // 	SkyMaterial.gdshader (Forward+ / Mobile)
 // 	SkyMaterial-Compat.gdshader (Compatibility)
 // The wrappers differ only in their render_mode and in whether QUARTER_RES_READ
-// is defined. Applied by SkyDome._apply_sky_shader().
+// is defined. Applied by SkyDome::_apply_sky_shader().
 
 group_uniforms general;
 uniform bool sky_enabled = true;
@@ -54,7 +54,7 @@ uniform vec4 starmap_color: source_color = vec4(0.71, 0.71, 0.71, 0.855);
 uniform sampler2D starmap_texture: source_color;
 uniform bool starmap_flip_u = false;
 uniform bool starmap_flip_v = false;
-// alignment * rotation * tilt, composed in SkyDome._update_starmap().
+// alignment * rotation * tilt, composed in SkyDome::_update_starmap().
 uniform mat3 starmap_matrix = mat3(1.0);
 uniform bool starmap_enabled = true;
 
@@ -126,36 +126,9 @@ uniform vec3 grid_north_celestial_pole = vec3(0.0, 1.0, 0.0);
 uniform float grid_rotation_angle = 0.0;
 
 group_uniforms transform_matrices;
-uniform mat3 moon_matrix; // Calculated externally via GDScript.
+uniform mat3 moon_matrix; // Calculated in SkyDome::_place_moon().
 
 #include "Common.gdshaderinc"
-
-// Provides a transformation matrix when passed a vec3.
-mat3 create_rotation_matrix(vec3 r) {
-	float c1 = cos(r.x), s1 = sin(r.x);
-	float c2 = cos(r.y), s2 = sin(r.y);
-	float c3 = cos(r.z), s3 = sin(r.z);
-
-	mat3 rotX = mat3(
-		vec3(1.0, 0.0, 0.0),
-		vec3(0.0, c1, -s1),
-		vec3(0.0, s1, c1)
-	);
-
-	mat3 rotY = mat3(
-		vec3(c2, 0.0, s2),
-		vec3(0.0, 1.0, 0.0),
-		vec3(-s2, 0.0, c2)
-	);
-
-	mat3 rotZ = mat3(
-		vec3(c3, -s3, 0.0),
-		vec3(s3, c3, 0.0),
-		vec3(0.0, 0.0, 1.0)
-	);
-
-	return rotZ * rotY * rotX; // Combine rotations in ZYX order
-}
 
 vec2 calc_equirect_uv(vec3 norm) {
 	float flipu = starmap_flip_u ? -1.0 : 1.0;
@@ -179,28 +152,6 @@ vec3 sample_moon_texture(vec3 dir) {
 float calc_disk_mask(vec3 norm, vec3 coords, lowp float size) {
 	float dist = length(norm - coords);
 	return 1.0 - step(size, dist);
-}
-
-float map_range(float value, float from_min, float from_max, float to_min, float to_max) {
-	return to_min + (value - from_min) * (to_max - to_min) / (from_max - from_min);
-}
-
-bool ray_sphere_intersect(float r, vec3 origin, vec3 dir, out float t, out vec3 nrm) {
-	origin += vec3(0.0, 450.0, 0.0);
-	float a = dot(dir, dir);
-	float b = 2.0 * dot(origin, dir);
-	float c = dot(origin, origin) - r * r;
-	float d = b * b - 4.0 * a * c;
-	float valid = step(0.0, d); // 1.0 if d >= 0.0, else 0.0
-	d = sqrt(max(d, 0.0)); // Prevent sqrt of negative numbers
-	a *= 2.0;
-	float t1 = 0.5 * (-b + d);
-	float t2 = 0.5 * (-b - d);
-	float t_min = min(t1, t2); // Select the smallest intersection
-	t = mix(t2, t1, step(t2, t1) * step(0.0, t1)); // Use t1 if t2 < t1 and t1 >= 0, else t2
-	t = mix(0.0, t, step(0.0, t) * valid); // Invalidate if t < 0 or d < 0
-	nrm = mix(vec3(0.0), origin + t * dir, step(0.0, t) * valid); // Set nrm only if valid
-	return bool(step(0.0, t) * valid);
 }
 
 // For rendering the moon. This function courtesy of Kelvin van Hoorn.
@@ -269,18 +220,6 @@ float sample_cumulus_noise(vec3 p) {
 	return mix(x1, x2, fract(pos.z));
 }
 
-float calc_cumulus_fbm(vec3 p, float l) {
-	float ret;
-	ret = 0.51749673 * sample_cumulus_noise(p);
-	p *= l;
-	ret += 0.25584929 * sample_cumulus_noise(p);
-	p *= l;
-	ret += 0.12527603 * sample_cumulus_noise(p);
-	p *= l;
-	ret += 0.06255931 * sample_cumulus_noise(p);
-	return ret;
-}
-
 float calc_cirrus_density(vec2 p) {
 	float d = sample_cirrus_noise(p);
 	float c = 1.0 - cirrus_coverage;
@@ -288,17 +227,36 @@ float calc_cirrus_density(vec2 p) {
 	return clamp_to_unit(d);
 }
 
-float calc_cumulus_density(vec3 p, vec3 offset, float t) {
-	vec3 pos = p * 0.0212242 - offset;
-	float dens = calc_cumulus_fbm(pos, cumulus_noise_freq);
-	dens += dens;
+// Shapes raw noise into density with a coverage threshold that rises by `edge` along the ray.
+// Increases with noise, and returns <= 0.0 where there is no cloud.
+float shape_cumulus_density(float noise, float edge) {
+	float cov = smoothstep(0.0, edge, noise);
+	return noise * cov - (1.0 - cov); // Still to be divided by cov, which doesn't affect the sign
+}
 
-	float cov = 1.0 - cumulus_coverage;
-	cov = smoothstep(0.00, (cov * 3.5) + t, dens);
-	dens *= cov;
-	dens = map_range(dens, 1.0 - cov, 1.0, 0.0, 1.0);
+// 4 octave fbm, skipping octaves once the sample can't reach the coverage threshold. Noise is
+// at most 1.0, so the weights left to add bound the final value, making the early outs lossless.
+float calc_cumulus_density(vec3 p, float edge) {
+	// Weights are doubled: 2 * (0.51749673, 0.25584929, 0.12527603, 0.06255931)
+	float noise = 1.03499346 * sample_cumulus_noise(p);
+	if (shape_cumulus_density(noise + 0.88736926, edge) <= 0.0) {
+		return 0.0;
+	}
+	p *= cumulus_noise_freq;
+	noise += 0.51169858 * sample_cumulus_noise(p);
+	if (shape_cumulus_density(noise + 0.37567068, edge) <= 0.0) {
+		return 0.0;
+	}
+	p *= cumulus_noise_freq;
+	noise += 0.25055206 * sample_cumulus_noise(p);
+	if (shape_cumulus_density(noise + 0.12511862, edge) <= 0.0) {
+		return 0.0;
+	}
+	p *= cumulus_noise_freq;
+	noise += 0.12511862 * sample_cumulus_noise(p);
 
-	return clamp_to_unit(dens);
+	float density = shape_cumulus_density(noise, edge);
+	return density <= 0.0 ? 0.0 : clamp_to_unit(density / smoothstep(0.0, edge, noise));
 }
 
 vec4 render_cirrus_clouds(vec3 pos) {
@@ -310,47 +268,61 @@ vec4 render_cirrus_clouds(vec3 pos) {
 	return vec4(vec3(density*sh) * cirrus_intensity, a);
 }
 
-vec4 render_cumulus_clouds(vec3 ro, vec3 rd, float am, vec3 sun_pos, vec3 moon_pos) {
-	vec4 ret = vec4(0.);
-	vec3 wind = -vec3(cumulus_position.x, 0.0, cumulus_position.y);
-	float a = 0.0;
+vec4 render_cumulus_clouds(vec3 rd, float am, vec3 sun_pos, vec3 moon_pos) {
+	// 0°-15°: horizon steps (flat), 15°-30°: S-curve transition, 30°+: zenith steps (flat)
+	int steps = max(4, int(mix(float(cumulus_steps_horizon), float(cumulus_steps_zenith), smoothstep(0.26, 0.5, abs(rd.y)))));
+	float inv_steps = 1.0 / float(steps);
+	float march_step = 100.0 * cumulus_thickness * inv_steps;
+	// Avoid division by zero for exactly horizontal rays.
+	float ry = abs(rd.y) < 0.0001 ? (rd.y >= 0.0 ? 0.0001 : -0.0001) : rd.y;
 
-	// n and tt don't need to be initialized since it would be set by ray_sphere_intersect
-	vec3 n; float tt;
-	if (ray_sphere_intersect(500., ro, rd, tt, n)) {
-		// 0°-15°: horizon steps (flat), 15°-30°: S-curve transition, 30°+: zenith steps (flat)
-		int steps = max(4, int(mix(float(cumulus_steps_horizon), float(cumulus_steps_zenith), smoothstep(0.26, 0.5, abs(rd.y)))));
-		float march_step = 100.0 * cumulus_thickness / float(steps);
-		// Avoid division by zero for exactly horizontal rays.
-		float ry = abs(rd.y) < 0.0001 ? (rd.y >= 0.0 ? 0.0001 : -0.0001) : rd.y;
-		vec3 dir_step = rd / ry * march_step;
-		vec3 pos = n * cumulus_size;
+	// Where the ray leaves the cloud sphere (r = 500). The origin (0, 450, 0) is always inside it.
+	float b = 450.0 * rd.y;
+	vec3 pos = rd * (sqrt(b * b + 47500.0) - b);
+	pos.y += 450.0;
+	pos *= cumulus_size;
+	vec3 wind = vec3(cumulus_position.x, 0.0, cumulus_position.y);
+	vec3 dir_step = rd / ry * march_step;
 
-		vec2 mu = vec2(sun_enabled ? dot(sun_pos, rd) : 0.0, moon_enabled ? dot(moon_pos, rd) : 0.0);
-		vec3 mph = ((calc_mie_phase(mu.x, cumulus_partial_mie_phase) * atm_sun_mie_tint.rgb) +
-			calc_mie_phase(mu.y, cumulus_partial_mie_phase) * am);
+	float edge = (1.0 - cumulus_coverage) * 3.5;
+	float absorption = cumulus_absorption * march_step;
+	// Running value of exp(i / steps)
+	float ambient = 1.0;
+	float ambient_step = exp(inv_steps);
+	float transmittance = 1.0;
+	float light = 0.0;
 
-		vec4 t = vec4(1.0);
-		t.rgb += (mph.rgb * cumulus_mie_intensity);
-
-		for(int i = 0; i < steps; i++) {
-			float h = float(i) / float(steps);
-			float density = calc_cumulus_density(pos, wind, h);
-			float sh = clamp_to_unit(exp(-cumulus_absorption * density * march_step));
-			t *= sh;
-			ret += (t * (exp(h) * 0.571428571) * density * march_step);
-			a += (1.0 - sh) * (1.0 - a);
-			pos += dir_step;
+	for (int i = 0; i < steps; i++) {
+		float density = calc_cumulus_density(pos * 0.0212242 + wind, edge);
+		if (density > 0.0) {
+			transmittance *= clamp_to_unit(exp(-absorption * density));
+			light += transmittance * ambient * density;
+			if (transmittance < 0.001) {
+				break; // Opaque, nothing behind is visible
+			}
 		}
-		return vec4(ret.rgb * cumulus_intensity, a);
+		pos += dir_step;
+		edge += inv_steps;
+		ambient *= ambient_step;
 	}
-	return vec4(ret.rgb * cumulus_intensity, a);
+
+	// Lighting is constant along the ray
+	vec2 mu = vec2(sun_enabled ? dot(sun_pos, rd) : 0.0, moon_enabled ? dot(moon_pos, rd) : 0.0);
+	vec3 mph = ((calc_mie_phase(mu.x, cumulus_partial_mie_phase) * atm_sun_mie_tint.rgb) +
+		calc_mie_phase(mu.y, cumulus_partial_mie_phase) * am);
+	vec3 col = (1.0 + mph * cumulus_mie_intensity) * (light * march_step * 0.571428571);
+	return vec4(col * cumulus_intensity, 1.0 - transmittance);
 }
 
 // Render cumulus in the quarter-res pass (1/16th the pixels for the same raymarch).
 // Returns straight (non-premultiplied) color with coverage in alpha, matching the
 // mix() of the full resolution pass.
 vec4 render_cumulus_layer(vec3 dir) {
+	// Coverage is zero at and below 0.03. March down to 0.0 anyway, so the upscaled quarter-res
+	// buffer doesn't blend black into the edge.
+	if (dir.y - horizon_offset < 0.0) {
+		return vec4(0.0);
+	}
 	vec3 sun_pos = LIGHT0_DIRECTION;
 	vec3 moon_pos = LIGHT1_DIRECTION;
 	vec4 angle_mult;
@@ -359,7 +331,7 @@ vec4 render_cumulus_layer(vec3 dir) {
 	angle_mult.z = clamp_to_unit(-sun_pos.y + 0.30);
 	angle_mult.w = clamp_to_unit(-sun_pos.y + 0.60);
 
-	vec4 c = render_cumulus_clouds(vec3(0.0), dir, angle_mult.z, sun_pos, moon_pos);
+	vec4 c = render_cumulus_clouds(dir, angle_mult.z, sun_pos, moon_pos);
 	c.a = clamp_to_unit(c.a);
 	vec3 cloud_tint = sun_light_color.rgb;
 	cloud_tint = mix(cloud_tint, clouds_night_color.rgb, angle_mult.w);
@@ -388,27 +360,31 @@ vec3 render_sky(vec3 world_pos, vec3 clouds_pos, vec3 sun_pos, vec3 moon_pos, ve
 
 	world_pos.y -= horizon_offset;
 	float horizonBlend = clamp_to_unit((world_pos.y - 0.03) * 3.0);
-	float horizonBlendCumulus = clamp_to_unit((world_pos.y + 0.01) * 50.0);
 
 	vec3 scatter = calc_atmospheric_scatter(sr, sm, mu.xy, angle_mult.xyz);
+	float ground = clamp_to_unit((-world_pos.y - atm_level_params.z) * 100.0);
+	if (ground >= 1.0) {
+		// Everything else is hidden by the ground
+		return apply_photo_tonemap(ground_color.rgb * scatter, color_correction.y, color_correction.x);
+	}
 	col.rgb += scatter.rgb;
 
 	// Sun
 	vec3 sun_disk = sun_enabled ? calc_disk_mask(world_pos, sun_pos, sun_disk_size) * sun_disk_color.rgb * scatter.rgb : vec3(0.0);
 	sun_disk *= sun_disk_intensity;
 
-    	// Render deep space and the moon, but skip when the sky is bright
+	// Render deep space and the moon, but skip when the sky is bright or below the horizon
 	vec3 deep_space = vec3(0.0);
-	if (angle_mult.z > 0.0) {
-		// Moon
-		float moon_intersect = simple_sphere_intersect(world_pos, moon_pos, moon_size);
-		float moon_mask = moon_intersect > (-1. + sqrt(moon_size)) ? 1.0 : 0.0;
-		vec3 moon_normal = normalize(world_pos * moon_intersect - moon_pos);
-
-		float moon_ndotl = clamp(dot(moon_normal, sun_pos), 0.0, 1.0);
+	if (angle_mult.z > 0.0 && horizonBlend > 0.0) {
+		// Moon. Rays outside of a cone slightly larger than the moon can't hit it. The margin keeps
+		// the texture derivatives valid up to the edge of the disk.
 		vec3 moon_output = vec3(0.0);
 		float moonMask = 1.0;
-		if (moon_enabled) {
+		if (moon_enabled && dot(moon_pos, world_pos) > sqrt(max(1.0 - moon_size * moon_size, 0.0)) - 0.005) {
+			float moon_intersect = simple_sphere_intersect(world_pos, moon_pos, moon_size);
+			float moon_mask = moon_intersect > (-1. + sqrt(moon_size)) ? 1.0 : 0.0;
+			vec3 moon_normal = normalize(world_pos * moon_intersect - moon_pos);
+			float moon_ndotl = clamp(dot(moon_normal, sun_pos), 0.0, 1.0);
 			vec3 moon_tex = sample_moon_texture(moon_normal);
 			moon_output = moon_mask * moon_ndotl * exp2(1.0) * moon_tex * moon_color.rgb;
 			moonMask = (1.0 - moon_mask);
@@ -442,7 +418,7 @@ vec3 render_sky(vec3 world_pos, vec3 clouds_pos, vec3 sun_pos, vec3 moon_pos, ve
 	col.rgb += sun_disk.rgb + deep_space.rgb * horizonBlend;
 
 	// Clouds
-	if (cirrus_enabled) {
+	if (cirrus_enabled && horizonBlend > 0.0) {
 		vec4 cirrus_clouds = render_cirrus_clouds(clouds_pos);
 		cirrus_clouds.a = clamp_to_unit(cirrus_clouds.a);
 		vec3 cloud_tint = sun_light_color.rgb;
@@ -457,7 +433,7 @@ vec3 render_sky(vec3 world_pos, vec3 clouds_pos, vec3 sun_pos, vec3 moon_pos, ve
 		col.rgb = mix(col.rgb, cumulus.rgb + mix(vec3(0.0), scatter, cumulus_sky_tint_fade), cumulus.a);
 	}
 
-	col.rgb = mix(col.rgb, ground_color.rgb * scatter, clamp_to_unit((-world_pos.y - atm_level_params.z) * 100.0));
+	col.rgb = mix(col.rgb, ground_color.rgb * scatter, ground);
 	col.rgb = apply_photo_tonemap(col.rgb, color_correction.y, color_correction.x);
 	return col;
 }

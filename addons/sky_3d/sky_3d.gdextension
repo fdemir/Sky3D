@@ -1,0 +1,30 @@
+[configuration]
+
+entry_symbol = "sky3d_library_init"
+compatibility_minimum = "4.3"
+reloadable = true
+
+[libraries]
+
+linux.debug.x86_64 = "res://addons/sky_3d/bin/libsky3d.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://addons/sky_3d/bin/libsky3d.linux.template_release.x86_64.so"
+linux.debug.arm64 = "res://addons/sky_3d/bin/libsky3d.linux.template_debug.arm64.so"
+linux.release.arm64 = "res://addons/sky_3d/bin/libsky3d.linux.template_release.arm64.so"
+windows.debug.x86_64 = "res://addons/sky_3d/bin/libsky3d.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://addons/sky_3d/bin/libsky3d.windows.template_release.x86_64.dll"
+macos.debug = "res://addons/sky_3d/bin/libsky3d.macos.template_debug.framework"
+macos.release = "res://addons/sky_3d/bin/libsky3d.macos.template_release.framework"
+android.debug.arm64 = "res://addons/sky_3d/bin/libsky3d.android.template_debug.arm64.so"
+android.release.arm64 = "res://addons/sky_3d/bin/libsky3d.android.template_release.arm64.so"
+android.debug.x86_64 = "res://addons/sky_3d/bin/libsky3d.android.template_debug.x86_64.so"
+android.release.x86_64 = "res://addons/sky_3d/bin/libsky3d.android.template_release.x86_64.so"
+web.debug.threads.wasm32 = "res://addons/sky_3d/bin/libsky3d.web.template_debug.wasm32.wasm"
+web.release.threads.wasm32 = "res://addons/sky_3d/bin/libsky3d.web.template_release.wasm32.wasm"
+web.debug.wasm32 = "res://addons/sky_3d/bin/libsky3d.web.template_debug.wasm32.nothreads.wasm"
+web.release.wasm32 = "res://addons/sky_3d/bin/libsky3d.web.template_release.wasm32.nothreads.wasm"
+
+[icons]
+
+Sky3D = "res://addons/sky_3d/assets/textures/SkyIcon.png"
+SkyDome = "res://addons/sky_3d/assets/textures/SkyIcon.png"
+TimeOfDay = "res://addons/sky_3d/assets/textures/SkyIcon.png"

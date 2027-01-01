@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Sky3D" inherits="WorldEnvironment" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Sky3D is an Atmosphereic Day/Night Cycle for Godot 4.
+	</brief_description>
+	<description>
+		This plugin manages time, moving the sun, moon, and stars, and consolidates environmental lighting controls.
+		To use it, remove any WorldEnvironment node from you scene, then add a new Sky3D node.
+		Explore and configure the settings in the Sky3D, SunLight, MoonLight, [SkyDome], and [TimeOfDay] nodes.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="hide_sky">
+			<return type="void" />
+			<description>
+				Disables rendering of sky, fog, and lights.
+			</description>
+		</method>
+		<method name="is_day">
+			<return type="bool" />
+			<description>
+				Returns true if the sun is above the horizon.
+			</description>
+		</method>
+		<method name="is_night">
+			<return type="bool" />
+			<description>
+				Returns true if the sun is below the horizon.
+			</description>
+		</method>
+		<method name="pause">
+			<return type="void" />
+			<description>
+				Pauses time calculation. Alias for [method TimeOfDay.pause].
+			</description>
+		</method>
+		<method name="resume">
+			<return type="void" />
+			<description>
+				Resumes time calculation. Alias for [method TimeOfDay.resume].
+			</description>
+		</method>
+		<method name="show_sky">
+			<return type="void" />
+			<description>
+				Enables rendering of sky, fog, and lights.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="ambient_energy" type="float" setter="set_ambient_energy" getter="get_ambient_energy" default="1.0">
+			Strength of ambient light. Works when there are no Reflection Probes or GI, and
+			[member sky_contribution] &lt; 1. Alias for [member Environment.ambient_light_energy].
+		</member>
+		<member name="auto_exposure" type="bool" setter="set_auto_exposure" getter="is_auto_exposure" default="false">
+			Alias for [member CameraAttributes.auto_exposure_enabled].
+		</member>
+		<member name="auto_exposure_max" type="float" setter="set_auto_exposure_max" getter="get_auto_exposure_max" default="800.0">
+			Alias for [member CameraAttributesPractical.auto_exposure_max_sensitivity].
+		</member>
+		<member name="auto_exposure_min" type="float" setter="set_auto_exposure_min" getter="get_auto_exposure_min" default="0.0">
+			Alias for [member CameraAttributesPractical.auto_exposure_min_sensitivity].
+		</member>
+		<member name="auto_exposure_scale" type="float" setter="set_auto_exposure_scale" getter="get_auto_exposure_scale" default="0.4">
+			Alias for [member CameraAttributes.auto_exposure_scale].
+		</member>
+		<member name="auto_exposure_speed" type="float" setter="set_auto_exposure_speed" getter="get_auto_exposure_speed" default="0.5">
+			Alias for [member CameraAttributes.auto_exposure_speed].
+		</member>
+		<member name="camera_exposure" type="float" setter="set_camera_exposure" getter="get_camera_exposure" default="1.0">
+			Light intensity scaled before the tonemapper. Softer highlights.
+			Alias for [member Environment.camera_attributes].
+			Connect this same resource to your [member Camera3D.attributes].
+		</member>
+		<member name="cloud_intensity" type="float" setter="set_cloud_intensity" getter="get_cloud_intensity" default="0.6">
+			Brightness of and light energy coming from the clouds. Alias for [member SkyDome.cumulus_intensity].
+		</member>
+		<member name="clouds_enabled" type="bool" setter="set_clouds_enabled" getter="is_clouds_enabled" default="true">
+			Enables both 2D and cumulus cloud layers.
+		</member>
+		<member name="contribution_tween_time" type="float" setter="set_contribution_tween_time" getter="get_contribution_tween_time" default="3.0">
+			Transition time for changing sky contribution when shifting between day and night.
+		</member>
+		<member name="current_time" type="float" setter="set_current_time" getter="get_current_time" default="8.0">
+			The current in-game time in hours from 0.0 to 23.99. Smaller or larger values than the range will wrap.
+			Alias for [member TimeOfDay.current_time].
+		</member>
+		<member name="detailed_reflections" type="bool" setter="set_detailed_reflections" getter="is_detailed_reflections" default="true">
+			Renders clouds, stars, and the moon in reflections. Not needed for reflection probes.
+			Alias for [member SkyDome.detailed_reflections].
+		</member>
+		<member name="editor_time_enabled" type="bool" setter="set_editor_time_enabled" getter="is_editor_time_enabled" default="true">
+			Allows time to progress in the editor. Alias for [member TimeOfDay.editor_time_enabled].
+		</member>
+		<member name="fog_enabled" type="bool" setter="set_fog_enabled" getter="is_fog_enabled" default="true">
+			Enables the screen space fog shader. Sky3D also works with the other two fog methods built into Godot.
+		</member>
+		<member name="game_date" type="String" setter="" getter="get_game_date" default="&quot;&quot;">
+			A readable game date string, eg. '2026-01-01'. Alias for [member TimeOfDay.game_date].
+		</member>
+		<member name="game_time" type="String" setter="" getter="get_game_time" default="&quot;&quot;">
+			A readable game time string, e.g. '08:00:00'. Alias for [member TimeOfDay.game_time].
+		</member>
+		<member name="game_time_enabled" type="bool" setter="set_game_time_enabled" getter="is_game_time_enabled" default="true">
+			Allows time to progress in game. Alias for [member TimeOfDay.game_time_enabled].
+		</member>
+		<member name="minutes_per_day" type="float" setter="set_minutes_per_day" getter="get_minutes_per_day" default="15.0">
+			The total length of time for a complete day and night cycle in real world minutes. Setting this to
+			[param 15] means a full in-game day takes 15 real-world minutes. [member game_time_enabled] must be
+			enabled for this to work. Negative values moves time backwards. The Witcher 3 uses a 96 minute cycle.
+			Adjust [member update_interval] to match. Shorter days needs more updates. Longer days need less.
+			Alias for [member TimeOfDay.minutes_per_day].
+		</member>
+		<member name="moon" type="DirectionalLight3D" setter="" getter="get_moon">
+			The Moon DirectionalLight.
+		</member>
+		<member name="moon_enabled" type="bool" setter="set_moon_enabled" getter="is_moon_enabled" default="true">
+			Enables the moon disk and light energy in the sky and fog. Disabling is useful for overcast nights.
+			Alias for [member SkyDome.moon_enabled].
+		</member>
+		<member name="moon_energy" type="float" setter="set_moon_energy" getter="get_moon_energy" default="0.3">
+			Maximum strength of Moon DirectionalLight, visible at night. Alias for [member SkyDome.moon_light_energy].
+		</member>
+		<member name="moon_shadow_opacity" type="float" setter="set_moon_shadow_opacity" getter="get_moon_shadow_opacity" default="1.0">
+			Opacity of Moon DirectionalLight shadow. Alias for [member DirectionalLight3D.shadow_opacity].
+		</member>
+		<member name="night_ambient_boost" type="bool" setter="set_night_ambient_boost" getter="is_night_ambient_boost" default="true">
+			Enables a lower sky_contribution at night, which allows more ambient energy to show.
+			To use, ensure there are no ReflectionProbes or GI. Set [member ambient_energy] &gt; 0.
+			Set [member night_sky_contribution] &lt; [member sky_contribution].
+			Then at night, [member Environment.ambient_light_sky_contribution] will be set lower, which
+			will show more [member ambient_energy].
+		</member>
+		<member name="night_sky_contribution" type="float" setter="set_night_sky_contribution" getter="get_night_sky_contribution" default="0.7">
+			Sets [member Environment.ambient_light_sky_contribution] at night if [member night_ambient_boost] is enabled.
+			See [member night_ambient_boost] and [member sky_contribution].
+		</member>
+		<member name="show_azimuthal_grid" type="bool" setter="set_show_azimuthal_grid" getter="is_show_azimuthal_grid" default="false">
+			Overlays a grid aligned to the horizon and the sky zenith.
+			Change color in SkyDome. Alias for [member SkyDome.show_azimuthal_grid].
+		</member>
+		<member name="show_equatorial_grid" type="bool" setter="set_show_equatorial_grid" getter="is_show_equatorial_grid" default="false">
+			Overlays a grid aligned to the celestial equator and the north celestial pole (near Polaris).
+			Change color in SkyDome. Alias for [member SkyDome.show_equatorial_grid].
+		</member>
+		<member name="sky" type="SkyDome" setter="" getter="get_sky">
+			The SkyDome node.
+		</member>
+		<member name="sky3d_enabled" type="bool" setter="set_sky3d_enabled" getter="is_sky3d_enabled" default="true">
+			Enables all rendering and time tracking.
+		</member>
+		<member name="sky_contribution" type="float" setter="set_sky_contribution" getter="get_sky_contribution" default="1.0">
+			Ratio of ambient light to sky light. Works when there are no Reflection Probes or GI.
+			Sets the target for [member Environment.ambient_light_sky_contribution], which may change at night
+			depending on [member night_ambient_boost] and [member night_sky_contribution].
+		</member>
+		<member name="sky_enabled" type="bool" setter="set_sky_enabled" getter="is_sky_enabled" default="true">
+			Enables the sky shader. Disable sky, lights, fog for a black sky or call [method hide_sky].
+		</member>
+		<member name="sky_material" type="ShaderMaterial" setter="" getter="get_sky_material">
+			The Sky shader.
+		</member>
+		<member name="sky_process_mode" type="int" setter="set_sky_process_mode" getter="get_sky_process_mode" enum="Sky.ProcessMode" default="0">
+			How Godot regenerates the ambient/reflection cubemap when the sky changes.
+			[b]Incremental[/b] spreads one update over several frames, best for a day/night cycle.
+			[b]Realtime[/b] regenerates the whole cubemap every frame.
+			[b]Quality[/b] is very expensive and intended for skies that change rarely.
+		</member>
+		<member name="sky_radiance_size" type="int" setter="set_sky_radiance_size" getter="get_sky_radiance_size" enum="Sky.RadianceSize" default="2">
+			Resolution of the sky's radiance map, which feeds ambient light and reflections. The map is
+			reprocessed whenever the sky changes, including clouds. Higher values have a significant
+			performance cost. The Godot default is 256, 128 is imperceptibly different. Change lower if
+			reflections are not used, or calculated by a reflection probe or other GI.
+		</member>
+		<member name="skydome_energy" type="float" setter="set_skydome_energy" getter="get_skydome_energy" default="1.0">
+			Light energy coming from the sky shader. Alias for [member SkyDome.exposure].
+		</member>
+		<member name="stars_enabled" type="bool" setter="set_stars_enabled" getter="is_stars_enabled" default="true">
+			Enables the star field and the star map.
+			Aliases for [member SkyDome.starfield_enabled] and [member SkyDome.starmap_enabled].
+		</member>
+		<member name="sun" type="DirectionalLight3D" setter="" getter="get_sun">
+			The Sun DirectionalLight.
+		</member>
+		<member name="sun_enabled" type="bool" setter="set_sun_enabled" getter="is_sun_enabled" default="true">
+			Enables the sun disk and light energy in the sky and fog. Disabling is useful for overcast days.
+			Alias for [member SkyDome.sun_enabled].
+		</member>
+		<member name="sun_energy" type="float" setter="set_sun_energy" getter="get_sun_energy" default="1.0">
+			Maximum brightness of the Sun DirectionalLight, visible during the day.
+			Alias for [member SkyDome.sun_light_energy].
+		</member>
+		<member name="sun_shadow_opacity" type="float" setter="set_sun_shadow_opacity" getter="get_sun_shadow_opacity" default="1.0">
+			Opacity of Sun DirectionalLight shadow. Alias for [member DirectionalLight3D.shadow_opacity].
+		</member>
+		<member name="tod" type="TimeOfDay" setter="" getter="get_tod">
+			The TimeOfDay node.
+		</member>
+		<member name="tonemap_exposure" type="float" setter="set_tonemap_exposure" getter="get_tonemap_exposure" default="1.0">
+			Light intensity scaled in post processing. Hotter highlights.
+			Alias for [member Environment.tonemap_exposure].
+			Connect this same resource to your [member Camera3D.environment].
+		</member>
+		<member name="update_interval" type="float" setter="set_update_interval" getter="get_update_interval" default="0.016">
+			Frequency of sky updates, per second. The smaller the number, the more frequent the updates and
+			the smoother the animation. Set to [param 0.016] for 60fps, for example.[br][br]
+			[b]Note:[/b] Setting this value too small may cause unwanted behavior. See [member Timer.wait_time].
+			Alias for [member TimeOfDay.update_interval].
+		</member>
+		<member name="version" type="String" setter="" getter="get_version" default="&quot;2.2-dev&quot;">
+			
+		</member>
+		<member name="wind_direction" type="float" setter="set_wind_direction" getter="get_wind_direction" default="0.0">
+			Sets the wind direction. Zero means the wind is coming from the north, 90 from the east,
+			180 from the south and 270 (or -90) from the west. Alias for [member SkyDome.wind_direction].
+		</member>
+		<member name="wind_speed" type="float" setter="set_wind_speed" getter="get_wind_speed" default="1.0">
+			Sets the wind speed. Alias for [member SkyDome.wind_speed].
+		</member>
+	</members>
+	<signals>
+		<signal name="environment_changed">
+			<param index="0" name="environment" type="Environment" />
+			<description>
+				Emitted when the environment has changed to a new resource.
+			</description>
+		</signal>
+	</signals>
+</class>
