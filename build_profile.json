@@ -1,0 +1,8 @@
+{
+	"enabled_classes": [
+		"CameraAttributesPractical", "Curve", "DirectionalLight3D", "Engine", "Environment", "ImmediateMesh",
+		"MeshInstance3D", "OS", "PhysicalSkyMaterial", "PropertyTweener", "QuadMesh", "RenderingServer", "ResourceLoader",
+		"SceneTree", "Shader", "ShaderMaterial", "Sky", "StandardMaterial3D", "Texture2D", "Texture3D", "Time",
+		"Timer", "Tween", "WorldEnvironment"
+	]
+}

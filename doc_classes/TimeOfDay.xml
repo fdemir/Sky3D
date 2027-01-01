@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="TimeOfDay" inherits="Node" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		TimeOfDay is a component of [Sky3D].
+	</brief_description>
+	<description>
+		This class tracks the progress of time, as well as the planetary calculations. See [Sky3D].
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_current_time_utc0" qualifiers="const">
+			<return type="float" />
+			<description>
+				Returns the current time at UTC 0.
+			</description>
+		</method>
+		<method name="get_datetime_dict" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns the current date and time as a Godot [Time] format compatible dictionary.
+			</description>
+		</method>
+		<method name="get_unix_timestamp" qualifiers="const">
+			<return type="int" />
+			<description>
+				Converts current datetime to Unix timestamp, used by users' save/load extensions.
+			</description>
+		</method>
+		<method name="is_leap_year" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Determines whether the current year has 366 days.
+			</description>
+		</method>
+		<method name="max_days_per_month" qualifiers="const">
+			<return type="int" />
+			<description>
+				Calculates the number of days in the current month, including adjustments for February during leap years.
+			</description>
+		</method>
+		<method name="pause">
+			<return type="void" />
+			<description>
+				Halts the automatic progression of in-game time until resumed.
+			</description>
+		</method>
+		<method name="resume">
+			<return type="void" />
+			<description>
+				Restarts the automatic progression of in-game time.
+			</description>
+		</method>
+		<method name="set_from_datetime_dict">
+			<return type="void" />
+			<param index="0" name="datetime_dict" type="Dictionary" />
+			<description>
+				Sets the in-game date and time from a dictionary.
+			</description>
+		</method>
+		<method name="set_from_unix_timestamp">
+			<return type="void" />
+			<param index="0" name="timestamp" type="int" />
+			<description>
+				Initializes datetime from Unix timestamp, used by users' save/load extensions.
+			</description>
+		</method>
+		<method name="set_time">
+			<return type="void" />
+			<param index="0" name="hour" type="int" />
+			<param index="1" name="minute" type="int" />
+			<param index="2" name="second" type="int" />
+			<description>
+				Sets [member current_time] from parameters.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="celestials_calculations" type="int" setter="set_celestials_calculations" getter="get_celestials_calculations" enum="TimeOfDay.CelestialMode" default="1">
+			Selects between simple trigonometric approximations or full orbital mechanics for computing sun and moon positions.
+		</member>
+		<member name="compute_deep_space_coords" type="bool" setter="set_compute_deep_space_coords" getter="is_compute_deep_space_coords" default="true">
+			Toggles the calculation of sidereal time and star field rotation for realistic deep space alignments.
+		</member>
+		<member name="compute_moon_coords" type="bool" setter="set_compute_moon_coords" getter="is_compute_moon_coords" default="true">
+			Calculate moon orbital position. Disable for performance if moon lighting not needed.
+		</member>
+		<member name="current_time" type="float" setter="set_current_time" getter="get_current_time" default="8.0">
+			The current in-game time in hours, in the range [code]0.0[/code] to [code]23.9998[/code]. Values outside of the range wrap around and change the [member day].
+		</member>
+		<member name="day" type="int" setter="set_day" getter="get_day" default="1">
+			The current day of the month.
+		</member>
+		<member name="dome_path" type="NodePath" setter="set_dome_path" getter="get_dome_path" default="NodePath(&quot;&quot;)">
+			NodePath to the [SkyDome].
+		</member>
+		<member name="editor_time_enabled" type="bool" setter="set_editor_time_enabled" getter="is_editor_time_enabled" default="true">
+			Allows time to progress in the editor.
+		</member>
+		<member name="game_date" type="String" setter="" getter="get_game_date">
+			A readable game date string, e.g. [code]2026-01-01[/code].
+		</member>
+		<member name="game_time" type="String" setter="" getter="get_game_time">
+			A readable game time string, e.g. [code]08:00:00[/code].
+		</member>
+		<member name="game_time_enabled" type="bool" setter="set_game_time_enabled" getter="is_game_time_enabled" default="true">
+			Allows time to progress in game.
+		</member>
+		<member name="latitude" type="float" setter="set_latitude" getter="get_latitude" default="0.279253">
+			The observer's position on Earth, north or south of the equator (0°=equator, +90°=North Pole, -90°=South Pole).
+		</member>
+		<member name="longitude" type="float" setter="set_longitude" getter="get_longitude" default="1.88496">
+			The observer's position on Earth, east or west of the prime meridian (0°=Greenwich, +180°=International Date Line).
+		</member>
+		<member name="minutes_per_day" type="float" setter="set_minutes_per_day" getter="get_minutes_per_day" default="15.0">
+			The total length of time for a complete day and night cycle in real world minutes. Setting this to [code]15[/code] means a full in-game day takes 15 real-world minutes. [member game_time_enabled] must be enabled for this to work. Negative values moves time backwards. The Witcher 3 uses a 96 minute cycle. Adjust [member update_interval] to match. Shorter days needs more updates. Longer days need less.
+		</member>
+		<member name="month" type="int" setter="set_month" getter="get_month" default="1">
+			The current month of the year.
+		</member>
+		<member name="moon_coords_offset" type="Vector2" setter="set_moon_coords_offset" getter="get_moon_coords_offset" default="Vector2(0, 0)">
+			Offset the moon azimuth and altitude. Simple celestial calculation mode only.
+		</member>
+		<member name="system_sync" type="bool" setter="set_system_sync" getter="is_system_sync" default="false">
+			Synchronize all of Sky3D with your system clock for a realtime sky, time, and date.
+		</member>
+		<member name="update_interval" type="float" setter="set_update_interval" getter="get_update_interval" default="0.016">
+			Celestial coordinates are updated based upon a timer, which continuously fires based on this interval, from 0.016 to 10 seconds. Set to the lowest, 0.016 (60fps) if your [member minutes_per_day] is short, such as less than 15 minutes. The Witcher 3 uses a 96 minute day cycle, so 0.1 (10fps) is adequate.
+		</member>
+		<member name="utc" type="float" setter="set_utc" getter="get_utc" default="7.0">
+			Specifies the time zone offset from UTC in hours to adjust local time calculations.
+		</member>
+		<member name="year" type="int" setter="set_year" getter="get_year" default="2026">
+			The current year.
+		</member>
+	</members>
+	<signals>
+		<signal name="day_changed">
+			<param index="0" name="value" type="int" />
+			<description>
+				Emitted when the day changes.
+			</description>
+		</signal>
+		<signal name="hour_changed">
+			<param index="0" name="value" type="int" />
+			<description>
+				Emitted when the hour changes.
+			</description>
+		</signal>
+		<signal name="minute_changed">
+			<param index="0" name="value" type="int" />
+			<description>
+				Emitted when the minute changes.
+			</description>
+		</signal>
+		<signal name="month_changed">
+			<param index="0" name="value" type="int" />
+			<description>
+				Emitted when the month changes.
+			</description>
+		</signal>
+		<signal name="time_changed">
+			<param index="0" name="value" type="float" />
+			<description>
+				Emitted when the time changes.
+			</description>
+		</signal>
+		<signal name="year_changed">
+			<param index="0" name="value" type="int" />
+			<description>
+				Emitted when the year changes.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="SIMPLE" value="0" enum="CelestialMode">
+			Simple trigonometric approximations.
+		</constant>
+		<constant name="REALISTIC" value="1" enum="CelestialMode">
+			Full orbital mechanics.
+		</constant>
+		<constant name="HOURS_PER_DAY" value="24">
+			Hours in a day.
+		</constant>
+	</constants>
+</class>

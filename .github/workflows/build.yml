@@ -1,0 +1,60 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.7.2-stable
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux, os: ubuntu-22.04, flags: "", godot: linux.x86_64.zip, exe: linux.x86_64 }
+          - { platform: windows, os: windows-latest, flags: "", godot: win64.exe.zip, exe: win64_console.exe }
+          - { platform: macos, os: macos-latest, flags: "arch=universal", godot: macos.universal.zip, exe: "" }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Get Godot
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_${{ matrix.godot }}"
+          mkdir "$RUNNER_TEMP/godot" && unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+      - name: Smoke test the committed library
+        if: matrix.platform != 'macos'
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v${GODOT}_${{ matrix.exe }}" --headless --path . --import
+          "$RUNNER_TEMP/godot/Godot_v${GODOT}_${{ matrix.exe }}" --headless --path . -s tests/smoke.gd
+      - name: Build
+        run: |
+          pip install scons
+          rm -rf addons/sky_3d/bin
+          scons -j4 platform=${{ matrix.platform }} target=template_debug ${{ matrix.flags }}
+          scons -j4 platform=${{ matrix.platform }} target=template_release ${{ matrix.flags }}
+      - name: Smoke test the new library
+        run: |
+          "$RUNNER_TEMP/godot/${{ matrix.exe && format('Godot_v4.7.2-stable_{0}', matrix.exe) || 'Godot.app/Contents/MacOS/Godot' }}" --headless --path . --import
+          "$RUNNER_TEMP/godot/${{ matrix.exe && format('Godot_v4.7.2-stable_{0}', matrix.exe) || 'Godot.app/Contents/MacOS/Godot' }}" --headless --path . -s tests/smoke.gd
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sky3d-${{ matrix.platform }}
+          path: |
+            addons/sky_3d/bin
+            !addons/sky_3d/bin/*.lib
+            !addons/sky_3d/bin/*.exp

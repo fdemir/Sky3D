@@ -12,3 +12,16 @@ data_*/
 
 # OS Ignores
 .DS_Store
+
+# Native build
+/build/
+.sconsign*.dblite
+*.os
+*.o
+*.obj
+compile_commands.json
+/addons/sky_3d/bin/*.lib
+/addons/sky_3d/bin/*.exp
+/addons/sky_3d/bin/~*
+__pycache__/
+/src/gen/

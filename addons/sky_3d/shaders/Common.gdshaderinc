@@ -39,7 +39,7 @@ float calc_rayleigh_phase(float mu) {
 float calc_mie_phase(float mu, vec3 partial) {
 	float denominator = partial.y - partial.z * mu;
 	float safe_denominator = max(denominator, 0.0001); // Prevent division by zero on negative powers
-	return PI4 * partial.x * pow(safe_denominator, -1.5);
+	return PI4 * partial.x * inversesqrt(safe_denominator) / safe_denominator; // pow(x, -1.5)
 }
 
 // Simplifield for more performance
